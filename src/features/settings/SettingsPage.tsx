@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Button,
   Card,
@@ -285,6 +286,17 @@ export function SettingsPage() {
             onChange={(v) => update({ confidenceBandPct: v })}
           />
         </div>
+      </Section>
+
+      {/* General estimates */}
+      <Section title="General estimates">
+        <Link
+          to="/library"
+          className="flex items-center justify-between rounded-xl px-1 py-1 text-sm font-medium text-slate-700 hover:text-brand-700"
+        >
+          <span>Line-item library</span>
+          <span className="text-brand-700">Manage →</span>
+        </Link>
       </Section>
 
       {/* Backup placeholder (wired in M4) */}

@@ -17,7 +17,8 @@ import { ClientForm } from '../clients/ClientForm';
 import { GeneralEditor } from '../general/GeneralEditor';
 import { TotalsPanel } from './TotalsPanel';
 import { saveEstimate } from './saveEstimate';
-import { useClients, useEstimate, useProject, useRates } from '../../data/hooks';
+import { useClients, useEstimate, useLibraryItems, useProject, useRates } from '../../data/hooks';
+import { libraryRepo } from '../../data/repositories';
 import { useUI } from '../../store/ui';
 import { computePaintingEstimate } from '../../lib/estimate/painting';
 import { computeGeneralEstimate } from '../../lib/estimate/general';
@@ -44,6 +45,7 @@ export function EstimateEditorPage() {
   const toast = useUI((s) => s.toast);
   const rates = useRates();
   const clients = useClients();
+  const library = useLibraryItems();
 
   const projectIdParam = params.get('projectId') ?? undefined;
   const editingEstimate = useEstimate(estimateId);
@@ -234,6 +236,16 @@ export function EstimateEditorPage() {
           <GeneralEditor
             lineItems={draft.lineItems}
             onChange={(lineItems) => update({ lineItems })}
+            libraryItems={library ?? []}
+            onSaveToLibrary={async (item) => {
+              await libraryRepo.create({
+                description: item.description,
+                unit: item.unit,
+                unitCost: item.unitCost,
+                laborHours: item.laborHours,
+              });
+              toast('Saved to library');
+            }}
           />
         )}
       </section>

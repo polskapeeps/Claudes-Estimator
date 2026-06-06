@@ -8,6 +8,7 @@ import { ClientDetailPage } from '../features/clients/ClientDetailPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { EstimateEditorPage } from '../features/estimates/EstimateEditorPage';
 import { EstimatePreviewPage } from '../features/estimates/EstimatePreviewPage';
+import { LibraryPage } from '../features/general/LibraryPage';
 import { NotFoundPage } from '../features/NotFoundPage';
 
 export const router = createBrowserRouter([
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { path: 'estimate/new', element: <EstimateEditorPage /> },
       { path: 'estimate/:estimateId', element: <EstimatePreviewPage /> },
       { path: 'estimate/:estimateId/edit', element: <EstimateEditorPage /> },
+      { path: 'library', element: <LibraryPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

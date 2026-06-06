@@ -1,23 +1,43 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Card, Input, Select } from '../../components/ui';
 import { TrashIcon } from '../../components/icons';
+import { LibraryPickerModal } from './LibraryPickerModal';
 import { LINE_UNITS, makeNewLineItem } from './lineItem';
 import { lineTotal } from '../../lib/estimate/general';
 import { centsToDollars, dollarsToCents, formatMoney } from '../../lib/money';
-import type { LineItem, LineUnit } from '../../lib/types';
+import type { LibraryItem, LineItem, LineUnit } from '../../lib/types';
 
 interface GeneralEditorProps {
   lineItems: LineItem[];
   onChange: (items: LineItem[]) => void;
-  /** Optional: save a line to the reusable Library (wired in M3). */
+  /** When provided, enables the "Add from library" picker. */
+  libraryItems?: LibraryItem[];
+  /** When provided, shows a per-line "Save to library" action. */
   onSaveToLibrary?: (item: LineItem) => void;
 }
 
-export function GeneralEditor({ lineItems, onChange, onSaveToLibrary }: GeneralEditorProps) {
+export function GeneralEditor({
+  lineItems,
+  onChange,
+  libraryItems,
+  onSaveToLibrary,
+}: GeneralEditorProps) {
+  const [pickerOpen, setPickerOpen] = useState(false);
   const update = (index: number, item: LineItem) =>
     onChange(lineItems.map((it, i) => (i === index ? item : it)));
   const remove = (index: number) => onChange(lineItems.filter((_, i) => i !== index));
   const add = () => onChange([...lineItems, makeNewLineItem()]);
+  const addFromLibrary = (lib: LibraryItem) =>
+    onChange([
+      ...lineItems,
+      makeNewLineItem({
+        description: lib.description,
+        unit: lib.unit,
+        unitCost: lib.unitCost,
+        laborHours: lib.laborHours,
+        fromLibraryId: lib.id,
+      }),
+    ]);
 
   return (
     <div className="space-y-3">
@@ -37,9 +57,25 @@ export function GeneralEditor({ lineItems, onChange, onSaveToLibrary }: GeneralE
         />
       ))}
 
-      <Button variant="secondary" fullWidth onClick={add}>
-        + Add line item
-      </Button>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Button variant="secondary" fullWidth onClick={add}>
+          + Add line item
+        </Button>
+        {libraryItems && (
+          <Button variant="secondary" fullWidth onClick={() => setPickerOpen(true)}>
+            From library
+          </Button>
+        )}
+      </div>
+
+      {libraryItems && (
+        <LibraryPickerModal
+          open={pickerOpen}
+          onClose={() => setPickerOpen(false)}
+          items={libraryItems}
+          onPick={addFromLibrary}
+        />
+      )}
     </div>
   );
 }
