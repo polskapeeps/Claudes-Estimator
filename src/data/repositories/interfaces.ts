@@ -15,7 +15,7 @@ export type ClientPatch = Partial<Omit<Client, 'id' | 'createdAt'>>;
 
 export type ProjectInput = Omit<
   Project,
-  'id' | 'createdAt' | 'updatedAt' | 'estimateIds' | 'photoIds'
+  'id' | 'createdAt' | 'updatedAt' | 'estimateIds' | 'photoIds' | 'tags' | 'notes'
 > &
   Partial<Pick<Project, 'tags' | 'notes'>>;
 export type ProjectPatch = Partial<Omit<Project, 'id' | 'createdAt'>>;
