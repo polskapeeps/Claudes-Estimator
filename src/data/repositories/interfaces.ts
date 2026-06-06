@@ -51,6 +51,7 @@ export interface ProjectRepository {
 
 export interface EstimateRepository {
   get(id: string): Promise<Estimate | undefined>;
+  getAll(): Promise<Estimate[]>;
   byProject(projectId: string): Promise<Estimate[]>;
   /** Next version number for a project's estimates (1-based). */
   nextVersion(projectId: string): Promise<number>;

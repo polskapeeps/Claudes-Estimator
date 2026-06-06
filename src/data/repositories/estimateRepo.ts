@@ -8,6 +8,10 @@ class DexieEstimateRepository implements EstimateRepository {
     return db.estimates.get(id);
   }
 
+  getAll(): Promise<Estimate[]> {
+    return db.estimates.toArray();
+  }
+
   byProject(projectId: string): Promise<Estimate[]> {
     return db.estimates
       .where('projectId')
