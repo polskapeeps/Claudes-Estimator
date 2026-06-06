@@ -8,6 +8,7 @@ import { ratesRepo } from './ratesRepo';
 import type { Repositories } from './interfaces';
 
 export { clientRepo, projectRepo, estimateRepo, libraryRepo, ratesRepo };
+export { exportAll, importAll, BACKUP_SCHEMA_VERSION } from './backup';
 export * from './interfaces';
 
 /** Bundled repositories — the swappable seam for a future sync backend (§11). */

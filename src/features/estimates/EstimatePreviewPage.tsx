@@ -7,13 +7,15 @@ import {
   EmptyState,
   PageHeader,
 } from '../../components/ui';
-import { PencilIcon, TrashIcon } from '../../components/icons';
+import { DownloadIcon, PencilIcon, PrinterIcon, TrashIcon } from '../../components/icons';
 import { TotalsPanel } from './TotalsPanel';
-import { useClient, useEstimate, useProject } from '../../data/hooks';
+import { useClient, useEstimate, useProject, useRates } from '../../data/hooks';
 import { estimateRepo, projectRepo } from '../../data/repositories';
 import { useUI } from '../../store/ui';
 import { computePainting } from '../../lib/estimate/painting';
 import { computeGeneral, lineTotal } from '../../lib/estimate/general';
+import { buildEstimateDocDefinition } from '../pdf/estimatePdf';
+import { downloadEstimatePdf, printEstimatePdf } from '../pdf/pdfClient';
 import { formatMoney } from '../../lib/money';
 import { formatDate } from '../../lib/format';
 import { LINE_UNITS } from '../general/lineItem';
@@ -25,7 +27,9 @@ export function EstimatePreviewPage() {
   const estimate = useEstimate(estimateId);
   const project = useProject(estimate?.projectId);
   const client = useClient(project?.clientId);
+  const rates = useRates();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const painting = useMemo(
     () =>
@@ -46,6 +50,31 @@ export function EstimatePreviewPage() {
         <EmptyState title="Loading…" />
       </div>
     );
+  }
+
+  async function runPdf(action: 'print' | 'download') {
+    if (!estimate || !project) return;
+    setPdfBusy(true);
+    try {
+      const docDef = buildEstimateDocDefinition({
+        estimate,
+        project,
+        client,
+        company: rates?.company ?? estimate.ratesSnapshot.company,
+      });
+      if (action === 'print') {
+        await printEstimatePdf(docDef);
+      } else {
+        await downloadEstimatePdf(
+          docDef,
+          `Estimate-${client?.name ?? project.title}-v${estimate.version}`,
+        );
+      }
+    } catch {
+      toast('Could not generate the PDF.', 'error');
+    } finally {
+      setPdfBusy(false);
+    }
   }
 
   async function handleDelete() {
@@ -76,22 +105,41 @@ export function EstimatePreviewPage() {
         }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-2">
-        <Button
-          variant="secondary"
-          leftIcon={<PencilIcon size={18} />}
-          onClick={() => navigate(`/estimate/${estimate.id}/edit`)}
-        >
-          Edit
-        </Button>
-        <Button
-          variant="secondary"
-          leftIcon={<TrashIcon size={18} />}
-          onClick={() => setDeleteOpen(true)}
-          className="text-red-600"
-        >
-          Delete
-        </Button>
+      <div className="mb-5 space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            leftIcon={<PrinterIcon size={18} />}
+            onClick={() => runPdf('print')}
+            disabled={pdfBusy}
+          >
+            Print
+          </Button>
+          <Button
+            variant="secondary"
+            leftIcon={<DownloadIcon size={18} />}
+            onClick={() => runPdf('download')}
+            disabled={pdfBusy}
+          >
+            Export PDF
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="secondary"
+            leftIcon={<PencilIcon size={18} />}
+            onClick={() => navigate(`/estimate/${estimate.id}/edit`)}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="secondary"
+            leftIcon={<TrashIcon size={18} />}
+            onClick={() => setDeleteOpen(true)}
+            className="text-red-600"
+          >
+            Delete
+          </Button>
+        </div>
       </div>
 
       <div className="mb-5">

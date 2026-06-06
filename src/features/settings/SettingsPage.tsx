@@ -9,13 +9,14 @@ import {
   PageHeader,
   Select,
 } from '../../components/ui';
+import { DownloadIcon, UploadIcon } from '../../components/icons';
 import { MoneyField, NumField, PercentField } from './rateFields';
 import { useRates } from '../../data/hooks';
-import { ratesRepo } from '../../data/repositories';
+import { exportAll, importAll, ratesRepo } from '../../data/repositories';
 import { makeDefaultRates } from '../../lib/estimate/defaults';
 import { useUI } from '../../store/ui';
 import { cn } from '../../lib/cn';
-import type { Rates } from '../../lib/types';
+import type { BackupPayload, Rates } from '../../lib/types';
 
 export function SettingsPage() {
   const rates = useRates();
@@ -23,6 +24,7 @@ export function SettingsPage() {
   const [draft, setDraft] = useState<Rates | null>(null);
   const [saving, setSaving] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [pendingImport, setPendingImport] = useState<BackupPayload | null>(null);
 
   useEffect(() => {
     if (rates && draft === null) setDraft(structuredClone(rates));
@@ -67,6 +69,37 @@ export function SettingsPage() {
     const reader = new FileReader();
     reader.onload = () => updateCompany({ logoDataUrl: reader.result as string });
     reader.readAsDataURL(file);
+  }
+
+  async function exportData() {
+    const payload = await exportAll();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `estimator-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Data exported');
+  }
+
+  async function onImportFile(file: File) {
+    try {
+      const payload = JSON.parse(await file.text()) as BackupPayload;
+      setPendingImport(payload);
+    } catch {
+      toast('Could not read that file.', 'error');
+    }
+  }
+
+  async function confirmImport() {
+    if (!pendingImport) return;
+    try {
+      await importAll(pendingImport);
+      window.location.reload();
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Import failed.', 'error');
+    }
   }
 
   return (
@@ -299,10 +332,36 @@ export function SettingsPage() {
         </Link>
       </Section>
 
-      {/* Backup placeholder (wired in M4) */}
-      <Section title="Backup & data">
-        <p className="text-sm text-slate-500">
-          Export / import all data as JSON — available in the backup milestone (M4).
+      {/* Backup & data */}
+      <Section
+        title="Backup & data"
+        note="Move data between devices (phone ↔ PC) until cloud sync lands."
+      >
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button
+            variant="secondary"
+            fullWidth
+            leftIcon={<DownloadIcon size={18} />}
+            onClick={exportData}
+          >
+            Export all data
+          </Button>
+          <label className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-white text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">
+            <UploadIcon size={18} />
+            Import data
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => {
+                if (e.target.files?.[0]) onImportFile(e.target.files[0]);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+        <p className="text-xs text-slate-400">
+          Importing replaces all jobs, clients, estimates, and rates on this device.
         </p>
       </Section>
 
@@ -340,6 +399,16 @@ export function SettingsPage() {
         title="Reset all rates?"
         message="This restores every coefficient to the built-in defaults. Your company info and saved jobs are not affected."
         confirmLabel="Reset rates"
+        danger
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingImport)}
+        onClose={() => setPendingImport(null)}
+        onConfirm={confirmImport}
+        title="Import and replace all data?"
+        message="This overwrites everything currently on this device with the backup file. Export your current data first if you want to keep it."
+        confirmLabel="Import & replace"
         danger
       />
     </div>
